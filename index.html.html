@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>2027 New Year Resolution — Thunyakorn Pleanklip</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: #f2efe9;
+            color: #242220;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.65;
+            -webkit-font-smoothing: antialiased;
+            overflow: hidden;
+        }
+
+        h1, h2, h3, .metric-value {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        }
+
+        /* Viewport Stage for True-Paper Scaling */
+        .viewer-stage {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 28px 20px 84px 20px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Wrapper sized dynamically by JS to match scaled A4 dimensions */
+        .book-scaler {
+            position: relative;
+            width: 794px;
+            height: 1122px;
+            flex-shrink: 0;
+            margin: auto;
+            transition: width 0.2s ease, height 0.2s ease;
+        }
+
+        /* 3D Perspective Book Container */
+        .book-scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 794px;
+            height: 1122px;
+            transform-origin: top left;
+            perspective: 2200px;
+            transition: transform 0.2s ease;
+        }
+
+        .book-flipper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1);
+            border-radius: 6px;
+        }
+
+        .book-flipper.is-flipped {
+            transform: rotateY(-180deg);
+        }
+
+        /* Each A4 Page keeps exact physical ratio (794 x 1122 px) */
+        .a4-page {
+            position: absolute;
+            inset: 0;
+            width: 794px;
+            height: 1122px;
+            background: #fdfbf7;
+            padding: 60px 66px;
+            border-radius: 6px;
+            box-shadow: 0 12px 40px rgba(58, 46, 32, 0.10), 0 2px 6px rgba(58, 46, 32, 0.05);
+            border: 1px solid #e7e1d6;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            user-select: text;
+        }
+
+        .page-front {
+            transform: rotateY(0deg);
+            z-index: 2;
+        }
+
+        .page-back {
+            transform: rotateY(180deg);
+            z-index: 1;
+        }
+
+        /* Subtle paper spine shadow for realism */
+        .a4-page::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 28px;
+            pointer-events: none;
+            opacity: 0.4;
+        }
+        .page-front::before {
+            left: 0;
+            background: linear-gradient(to right, rgba(58, 46, 32, 0.06), transparent);
+            border-radius: 6px 0 0 6px;
+        }
+        .page-back::before {
+            left: 0;
+            background: linear-gradient(to right, rgba(58, 46, 32, 0.06), transparent);
+            border-radius: 6px 0 0 6px;
+        }
+
+        /* Floating Minimal Control Bar */
+        .control-bar {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            background: rgba(36, 34, 32, 0.90);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #fdfbf7;
+            border-radius: 999px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+            z-index: 1000;
+            font-size: 0.78rem;
+            user-select: none;
+        }
+
+        .ctrl-btn {
+            background: transparent;
+            border: none;
+            color: #fdfbf7;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.15s ease, opacity 0.15s ease;
+        }
+        .ctrl-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.16);
+        }
+        .ctrl-btn:disabled {
+            opacity: 0.3;
+            cursor: default;
+        }
+        .ctrl-btn.text-btn {
+            width: auto;
+            padding: 0 10px;
+            border-radius: 999px;
+            font-size: 0.73rem;
+            font-weight: 500;
+            letter-spacing: 0.2px;
+        }
+        .ctrl-divider {
+            width: 1px;
+            height: 16px;
+            background: rgba(255, 255, 255, 0.2);
+            margin: 0 2px;
+        }
+        .ctrl-label {
+            min-width: 44px;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+            font-weight: 500;
+            color: #e7e1d6;
+        }
+
+        /* Header Identity */
+        .doc-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 10px;
+            gap: 12px;
+        }
+        .eyebrow {
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 1.3px;
+            text-transform: uppercase;
+            color: #6b6359;
+        }
+        .author-tag {
+            font-size: 0.73rem;
+            font-weight: 500;
+            color: #5a534a;
+            letter-spacing: 0.2px;
+        }
+        h1 {
+            font-size: 1.28rem;
+            font-weight: 600;
+            letter-spacing: -0.015em;
+            color: #242220;
+            line-height: 1.35;
+            margin-bottom: 12px;
+        }
+        .lead-copy {
+            font-size: 0.89rem;
+            color: #5c554c;
+            line-height: 1.7;
+            margin-bottom: 22px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid #e7e1d6;
+        }
+        h2 {
+            font-size: 0.94rem;
+            font-weight: 600;
+            color: #242220;
+            margin-top: 22px;
+            margin-bottom: 10px;
+            letter-spacing: -0.01em;
+        }
+        p {
+            font-size: 0.87rem;
+            color: #3d3832;
+            margin-bottom: 10px;
+        }
+        .split-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin: 10px 0 16px 0;
+        }
+        .split-box {
+            padding: 15px 17px;
+            background: #f6f3ed;
+            border-radius: 6px;
+            border: 1px solid #e9e3d8;
+        }
+        .split-box strong {
+            display: block;
+            font-size: 0.83rem;
+            font-weight: 600;
+            color: #242220;
+            margin-bottom: 4px;
+        }
+        .split-box .sub-val {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #70685e;
+            margin-bottom: 5px;
+            display: block;
+        }
+        .split-box span {
+            font-size: 0.8rem;
+            color: #5c554c;
+            line-height: 1.52;
+            display: block;
+        }
+        .metrics-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            padding: 15px 0;
+            margin: 10px 0 16px 0;
+            border-top: 1px solid #e9e3d8;
+            border-bottom: 1px solid #e9e3d8;
+        }
+        .metric-label {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #82796e;
+            margin-bottom: 3px;
+        }
+        .metric-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #242220;
+        }
+        .metric-note {
+            font-size: 0.75rem;
+            color: #5c554c;
+            margin-top: 2px;
+        }
+        .commitment-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .commitment-item {
+            padding-left: 15px;
+            border-left: 2px solid #d7cfc2;
+        }
+        .commitment-item strong {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #242220;
+            margin-bottom: 2px;
+        }
+        .commitment-item span {
+            display: block;
+            font-size: 0.81rem;
+            color: #5c554c;
+            line-height: 1.56;
+        }
+        .hearts-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 11px;
+            margin: 12px 0 20px 0;
+        }
+        .heart-item {
+            padding: 13px 13px;
+            background: #f6f3ed;
+            border-top: 2px solid #2b2723;
+            border-radius: 0 0 4px 4px;
+        }
+        .heart-item strong {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #242220;
+            margin-bottom: 3px;
+        }
+        .heart-item span {
+            display: block;
+            font-size: 0.74rem;
+            color: #5c554c;
+            line-height: 1.46;
+        }
+        .mastery-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin: 12px 0 18px 0;
+            padding: 14px 16px;
+            background: #f6f3ed;
+            border-radius: 6px;
+            border: 1px solid #e9e3d8;
+        }
+        .mastery-step {
+            font-size: 0.77rem;
+            color: #5c554c;
+            line-height: 1.48;
+        }
+        .mastery-step strong {
+            display: block;
+            font-size: 0.8rem;
+            color: #242220;
+            margin-bottom: 2px;
+        }
+        .closing-note {
+            margin-top: 22px;
+            padding: 16px 20px;
+            background: #f6f3ed;
+            border-left: 3px solid #2b2723;
+            font-size: 0.85rem;
+            color: #242220;
+            line-height: 1.65;
+            font-style: italic;
+        }
+        .page-footer {
+            margin-top: 24px;
+            padding-top: 13px;
+            border-top: 1px solid #e7e1d6;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            color: #8c8378;
+        }
+
+        /* Print / Save as PDF support */
+        @media print {
+            html, body {
+                height: auto;
+                overflow: visible;
+                background: #ffffff;
+            }
+            .viewer-stage {
+                display: block;
+                height: auto;
+                padding: 0;
+                overflow: visible;
+            }
+            .book-scaler, .book-scene, .book-flipper {
+                width: 794px !important;
+                height: auto !important;
+                transform: none !important;
+                position: static !important;
+            }
+            .a4-page {
+                position: static !important;
+                transform: none !important;
+                box-shadow: none !important;
+                border: none !important;
+                page-break-after: always;
+                margin: 0 !important;
+            }
+            .control-bar {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="viewer-stage" id="viewerStage">
+        <div class="book-scaler" id="bookScaler">
+            <div class="book-scene" id="bookScene">
+                <div class="book-flipper" id="bookFlipper">
+
+                    <!-- PAGE 1 -->
+                    <article class="a4-page page-front">
+                        <div>
+                            <div class="doc-meta">
+                                <span class="eyebrow">2027 New Year Resolution</span>
+                                <span class="author-tag">Mr. Thunyakorn Pleanklip &nbsp;·&nbsp; Incoming DH of Marketplace</span>
+                            </div>
+                            <h1>Choose Clarity Over Noise, Leverage Over Effort</h1>
+                            <p class="lead-copy">
+                                In 2027, my resolution is not a checklist of numbers to chase—it is a deliberate decision about how I want to live, think, and lead. I am choosing sustainability over burnout, intelligent systems over sheer willpower, and character over ego.
+                            </p>
+
+                            <h2>The Direction I Am Taking</h2>
+                            <div class="split-grid">
+                                <div class="split-box">
+                                    <span class="sub-val">Shift 01 · Leverage</span>
+                                    <strong>From Doer to Multiplier</strong>
+                                    <span>Stop proving my worth by carrying everything myself. True value comes from designing clear systems, directing AI, and empowering others to succeed independently.</span>
+                                </div>
+                                <div class="split-box">
+                                    <span class="sub-val">Shift 02 · Pace</span>
+                                    <strong>From Short-Term Hustle to Compounding</strong>
+                                    <span>Trade reactive urgency for steady, structural habits. Whether in health, leadership, or work, invest energy in things that compound quietly over years.</span>
+                                </div>
+                            </div>
+
+                            <h2>Personal Foundation: Protecting the Asset</h2>
+                            <p>
+                                My mind and body are the foundation for every decision I make and every person I support. In 2027, health is no longer an afterthought—it is a daily discipline.
+                            </p>
+                            <div class="metrics-strip">
+                                <div>
+                                    <div class="metric-label">Body Weight</div>
+                                    <div class="metric-value">89–90 kg</div>
+                                    <div class="metric-note">Steady, sustainable shift from 110 kg</div>
+                                </div>
+                                <div>
+                                    <div class="metric-label">Nutrition</div>
+                                    <div class="metric-value">Zero Sugar</div>
+                                    <div class="metric-note">Eliminating refined sugar &amp; jellies</div>
+                                </div>
+                                <div>
+                                    <div class="metric-label">Recovery</div>
+                                    <div class="metric-value">&gt; 5 Hours</div>
+                                    <div class="metric-note">Expanding past 4–5 hr sleep nights</div>
+                                </div>
+                            </div>
+
+                            <h2>2027 Capability Building: Leading AI, Never Replaced by It</h2>
+                            <div class="split-grid">
+                                <div class="split-box">
+                                    <span class="sub-val">Skill 01 · Executive Co-Pilot</span>
+                                    <strong>Agentic AI &amp; Daily Operations</strong>
+                                    <span>Build and direct personal AI agents—from real-time intelligence bots (like Grok) to automated research, briefing, and tracking assistants—as my digital chief of staff, keeping human judgment firmly in the driver’s seat.</span>
+                                </div>
+                                <div class="split-box">
+                                    <span class="sub-val">Skill 02 · System Control</span>
+                                    <strong>AI Orchestration &amp; Leverage</strong>
+                                    <span>Design reusable workflows that absorb repetitive daily tasks, surface insights early, and sharpen executive control—freeing my energy for high-impact strategy, negotiation, and people leadership.</span>
+                                </div>
+                            </div>
+
+                            <h2>Operating Mindset &amp; Logical Standards</h2>
+                            <div class="commitment-list">
+                                <div class="commitment-item">
+                                    <strong>Never assume clarity—build the system.</strong>
+                                    <span>Misalignment usually comes from missing frameworks, not bad intent. I will communicate with explicit logic, document expectations clearly, and rely on shared protocols rather than guesswork.</span>
+                                </div>
+                                <div class="commitment-item">
+                                    <strong>Separate emotion from reality.</strong>
+                                    <span>When problems surface, I will stay calm, look at the root cause objectively, and fix the process rather than reacting to the moment or blaming the person.</span>
+                                </div>
+                            </div>
+
+                            <h2>The Three Stages of True Mastery</h2>
+                            <div class="mastery-strip" style="margin-bottom: 0;">
+                                <div class="mastery-step">
+                                    <strong>01 · Understand</strong>
+                                    See the underlying logic and principles clearly—not just the surface steps.
+                                </div>
+                                <div class="mastery-step">
+                                    <strong>02 · Execute</strong>
+                                    Practice through real trial and error until judgment becomes consistent.
+                                </div>
+                                <div class="mastery-step">
+                                    <strong>03 · Pass It On</strong>
+                                    Teach it well enough that others can carry it further than I can.
+                                </div>
+                            </div>
+                        </div>
+
+                        <footer class="page-footer">
+                            <span>2027 New Year Resolution · Mr. Thunyakorn Pleanklip</span>
+                            <span>Page 1 of 2</span>
+                        </footer>
+                    </article>
+
+                    <!-- PAGE 2 -->
+                    <article class="a4-page page-back">
+                        <div>
+                            <div class="doc-meta">
+                                <span class="eyebrow">Character &amp; People Leadership</span>
+                                <span class="author-tag">Incoming DH of Marketplace</span>
+                            </div>
+                            <h1>Leading with Fairness, Achieving What Lasts</h1>
+                            <p class="lead-copy">
+                                Goals evolve every year, but the way I steward people defines the leader I become. In 2027, I am stepping into the next level as a high-achieving Department Head—combining sharp standards and relentless quality with a culture that protects dignity and builds others up.
+                            </p>
+
+                            <h2>The Four Hearts I Practice Daily</h2>
+                            <div class="hearts-row">
+                                <div class="heart-item">
+                                    <strong>Kind</strong>
+                                    <span>Care genuinely for people while staying fair and consistent to everyone.</span>
+                                </div>
+                                <div class="heart-item">
+                                    <strong>Calm</strong>
+                                    <span>Stay steady under pressure, teach with patience, and lead by example.</span>
+                                </div>
+                                <div class="heart-item">
+                                    <strong>Generous</strong>
+                                    <span>Share credit freely and take real joy in watching others rise higher.</span>
+                                </div>
+                                <div class="heart-item">
+                                    <strong>Courageous</strong>
+                                    <span>Give people safe room to test, speak up against unfairness, and own outcomes.</span>
+                                </div>
+                            </div>
+
+                            <h2>Mastering People Leadership: The High-Achiever Standard</h2>
+                            <div class="commitment-list">
+                                <div class="commitment-item">
+                                    <strong>Own the hard moments, pass on the wins.</strong>
+                                    <span>Accountability flows up while recognition flows down. When setbacks happen, I step in front to absorb pressure and guide solutions—ensuring every win belongs to those who earned it.</span>
+                                </div>
+                                <div class="commitment-item">
+                                    <strong>Govern with clarity, never micromanage.</strong>
+                                    <span>I will lead through structure and empowerment—giving managers real ownership of their arena, stepping in only when alignment drifts, and using authority strictly to unlock progress and fairness.</span>
+                                </div>
+                                <div class="commitment-item">
+                                    <strong>Pair genuine care with objective standards.</strong>
+                                    <span>Kindness without discipline creates confusion. I will invest fully in coaching and support first, then make fair, objective people decisions grounded in shared rules—never emotion or favoritism.</span>
+                                </div>
+                                <div class="commitment-item">
+                                    <strong>Protect dignity while telling the truth.</strong>
+                                    <span>Praise openly; give feedback privately with respect. I will never hide problems or shame people publicly, and I will hold myself to the same standards I ask of my team.</span>
+                                </div>
+                                <div class="commitment-item">
+                                    <strong>Build successors, never become a bottleneck.</strong>
+                                    <span>The true measure of next-level leadership is a team that outgrows me. I will pass on knowledge, decision rights, and judgment so others are ready to lead further than I can.</span>
+                                </div>
+                                <div class="commitment-item">
+                                    <strong>Keep doors open and voices equal.</strong>
+                                    <span>Proximity and title should never silence someone else’s perspective. I will protect space for fair access, diverse thinking, and honest upward communication.</span>
+                                </div>
+                            </div>
+
+                            <h2>The Work Chapter in 2027</h2>
+                            <p>
+                                Marketplace is where these principles meet reality every day. In 2027, my commitment at work is to operate as a high-achieving leader who delivers exceptional quality and sustainable growth—directing AI-powered workflows and deeper platform partnerships while keeping the team healthy, accountable, and proud of how we win.
+                            </p>
+
+                            <div class="closing-note">
+                                “Lead the tools, protect the standards, and grow the people. When you do less of what drains clarity and more of what compounds, excellence becomes a natural outcome. That is the direction I choose for 2027.”
+                            </div>
+                        </div>
+
+                        <footer class="page-footer">
+                            <span>2027 New Year Resolution · Mr. Thunyakorn Pleanklip</span>
+                            <span>Page 2 of 2</span>
+                        </footer>
+                    </article>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Book & Zoom Controls -->
+    <div class="control-bar" aria-label="Document Controls">
+        <button class="ctrl-btn" id="prevPage" title="Previous Page (←)" disabled>&#8249;</button>
+        <span class="ctrl-label" id="pageIndicator">1 / 2</span>
+        <button class="ctrl-btn" id="nextPage" title="Next Page (→)">&#8250;</button>
+        <div class="ctrl-divider"></div>
+        <button class="ctrl-btn" id="zoomOut" title="Zoom Out">−</button>
+        <span class="ctrl-label" id="zoomIndicator">100%</span>
+        <button class="ctrl-btn" id="zoomIn" title="Zoom In">+</button>
+        <button class="ctrl-btn text-btn" id="zoomFit" title="Fit to Screen">Fit</button>
+    </div>
+
+    <script>
+        const BASE_W = 794;
+        const BASE_H = 1122;
+
+        const stage = document.getElementById('viewerStage');
+        const scaler = document.getElementById('bookScaler');
+        const scene = document.getElementById('bookScene');
+        const flipper = document.getElementById('bookFlipper');
+
+        const prevBtn = document.getElementById('prevPage');
+        const nextBtn = document.getElementById('nextPage');
+        const pageIndicator = document.getElementById('pageIndicator');
+        const zoomOutBtn = document.getElementById('zoomOut');
+        const zoomInBtn = document.getElementById('zoomIn');
+        const zoomFitBtn = document.getElementById('zoomFit');
+        const zoomIndicator = document.getElementById('zoomIndicator');
+
+        let currentPage = 1;
+        let currentScale = 1;
+
+        function computeFitScale() {
+            const availW = window.innerWidth - 36;
+            const availH = window.innerHeight - 104;
+            const fit = Math.min(availW / BASE_W, availH / BASE_H, 1.05);
+            return Math.max(0.35, Number(fit.toFixed(2)));
+        }
+
+        function applyScale(scale) {
+            currentScale = Math.min(2.0, Math.max(0.35, Number(scale.toFixed(2))));
+            scene.style.transform = `scale(${currentScale})`;
+            scaler.style.width = `${Math.round(BASE_W * currentScale)}px`;
+            scaler.style.height = `${Math.round(BASE_H * currentScale)}px`;
+            zoomIndicator.textContent = `${Math.round(currentScale * 100)}%`;
+        }
+
+        function setPage(page) {
+            currentPage = page === 2 ? 2 : 1;
+            flipper.classList.toggle('is-flipped', currentPage === 2);
+            pageIndicator.textContent = `${currentPage} / 2`;
+            prevBtn.disabled = currentPage === 1;
+            nextBtn.disabled = currentPage === 2;
+        }
+
+        // Button controls
+        prevBtn.addEventListener('click', () => setPage(1));
+        nextBtn.addEventListener('click', () => setPage(2));
+        zoomOutBtn.addEventListener('click', () => applyScale(currentScale - 0.1));
+        zoomInBtn.addEventListener('click', () => applyScale(currentScale + 0.1));
+        zoomFitBtn.addEventListener('click', () => applyScale(computeFitScale()));
+
+        // Keyboard arrows
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'PageDown') setPage(2);
+            if (e.key === 'ArrowLeft' || e.key === 'PageUp') setPage(1);
+            if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '=')) {
+                e.preventDefault();
+                applyScale(currentScale + 0.1);
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+                e.preventDefault();
+                applyScale(currentScale - 0.1);
+            }
+        });
+
+        // Touch swipe to flip pages on Mobile / iPad
+        let touchStartX = 0;
+        let touchStartY = 0;
+        stage.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+
+        stage.addEventListener('touchend', (e) => {
+            if (e.changedTouches.length === 1) {
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+                if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                    if (dx < 0 && currentPage === 1) setPage(2);
+                    if (dx > 0 && currentPage === 2) setPage(1);
+                }
+            }
+        }, { passive: true });
+
+        // Initialize fit-to-screen & auto-refit on resize
+        applyScale(computeFitScale());
+        window.addEventListener('resize', () => {
+            applyScale(computeFitScale());
+        });
+    </script>
+</body>
+</html>
